@@ -8,31 +8,47 @@
         @mousedown.prevent
         @click="format(tool.command)"
         :aria-label="tool.label"
+        :title="tool.label"
       >
-        {{ tool.label }}
+        {{ tool.short }}
       </button>
       <button
         type="button"
         @mousedown.prevent
         @click="
-          showLink = true;
+          showLink = !showLink;
+          linkError = '';
           rememberSelection();
         "
       >
         Link
       </button>
       <button type="button" @mousedown.prevent @click="format('unlink')">
-        Remove link
+        Unlink
       </button>
     </div>
-    <div v-if="showLink" class="editor-inline">
-      <input
-        v-model="link"
-        type="text"
-        aria-label="Link destination"
-        placeholder="https://… or /contact"
-      /><button type="button" @click="addLink">Add link</button
-      ><button type="button" @click="showLink = false">Close</button>
+    <div v-if="showLink" class="rich-link-bar">
+      <div class="editor-inline">
+        <input
+          v-model="link"
+          type="text"
+          aria-label="Link destination"
+          placeholder="https://… or /contact"
+          @keydown.enter.prevent="addLink"
+        /><button type="button" @click="addLink">Add link</button
+        ><button
+          type="button"
+          @click="
+            showLink = false;
+            linkError = '';
+          "
+        >
+          Close
+        </button>
+      </div>
+      <small v-if="linkError" class="rich-link-error" role="alert">{{
+        linkError
+      }}</small>
     </div>
     <div
       ref="editor"
@@ -53,12 +69,13 @@ const props = defineProps<{ modelValue: string; label: string }>(),
   emit = defineEmits<{ "update:modelValue": [value: string] }>();
 const editor = ref<HTMLElement>(),
   showLink = ref(false),
-  link = ref("");
+  link = ref(""),
+  linkError = ref("");
 const tools = [
-  { command: "bold", label: "Bold" },
-  { command: "italic", label: "Italic" },
-  { command: "underline", label: "Underline" },
-  { command: "insertUnorderedList", label: "Bullets" },
+  { command: "bold", label: "Bold", short: "B" },
+  { command: "italic", label: "Italic", short: "I" },
+  { command: "underline", label: "Underline", short: "U" },
+  { command: "insertUnorderedList", label: "Bullet list", short: "• List" },
 ];
 let selection: Range | undefined;
 function rememberSelection() {
@@ -74,8 +91,13 @@ function format(command: string) {
   update();
 }
 function addLink() {
+  linkError.value = "";
   const url = safeLink(link.value);
-  if (url === "#") return;
+  if (url === "#") {
+    linkError.value =
+      "Enter a page path like /contact or a full link starting with https://.";
+    return;
+  }
   editor.value?.focus();
   if (selection) {
     const s = window.getSelection();

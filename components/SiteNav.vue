@@ -34,18 +34,49 @@
       </template>
     </div>
 
-    <nav class="nav-links">
-      <NuxtLink to="/">Home</NuxtLink>
+    <div class="nav-right">
+      <nav class="nav-links" aria-label="Main navigation">
+        <NuxtLink to="/">Home</NuxtLink>
+        <a
+          v-if="route.path === '/'"
+          href="#calendar"
+          @click.prevent="scrollToCalendar"
+        >Calendar</a>
+        <NuxtLink v-else to="/#calendar">Calendar</NuxtLink>
+        <NuxtLink to="/testimonials">Testimonials</NuxtLink>
+        <NuxtLink to="/our-story">Our Story</NuxtLink>
+        <NuxtLink to="/faq" v-if="showFaq">FAQ</NuxtLink>
+        <NuxtLink to="/contact" class="nav-book">Book</NuxtLink>
+      </nav>
+      <button
+        type="button"
+        class="nav-menu-toggle"
+        :aria-expanded="menuOpen"
+        aria-controls="mobile-nav-menu"
+        :aria-label="menuOpen ? 'Close navigation menu' : 'Open navigation menu'"
+        @click="menuOpen = !menuOpen"
+      >
+        <span aria-hidden="true">{{ menuOpen ? '✕' : '☰' }}</span>
+      </button>
+    </div>
+
+    <nav
+      v-if="menuOpen"
+      id="mobile-nav-menu"
+      class="nav-mobile-drawer"
+      aria-label="Mobile navigation"
+    >
+      <NuxtLink to="/" @click="menuOpen = false">Home</NuxtLink>
       <a
         v-if="route.path === '/'"
         href="#calendar"
-        @click.prevent="scrollToCalendar"
+        @click.prevent="menuOpen = false; scrollToCalendar()"
       >Calendar</a>
-      <NuxtLink v-else to="/#calendar">Calendar</NuxtLink>
-      <NuxtLink to="/testimonials">Testimonials</NuxtLink>
-      <NuxtLink to="/our-story">Our Story</NuxtLink>
-      <NuxtLink to="/faq" v-if="showFaq">FAQ</NuxtLink>
-      <NuxtLink to="/contact" class="nav-book">Book</NuxtLink>
+      <NuxtLink v-else to="/#calendar" @click="menuOpen = false">Calendar</NuxtLink>
+      <NuxtLink to="/testimonials" @click="menuOpen = false">Testimonials</NuxtLink>
+      <NuxtLink to="/our-story" @click="menuOpen = false">Our Story</NuxtLink>
+      <NuxtLink to="/faq" v-if="showFaq" @click="menuOpen = false">FAQ</NuxtLink>
+      <NuxtLink to="/contact" class="nav-book" @click="menuOpen = false">Book</NuxtLink>
     </nav>
   </header>
 </template>
@@ -64,7 +95,18 @@ const FEATURED_EVENT_LIMIT = 8
 const FEATURED_EVENT_INTERVAL_MS = 6000
 
 const { date: now, refresh: refreshNow } = useWinnipegDate()
+const menuOpen = ref(false)
 const upcomingEvents = ref<ReturnType<typeof getUpcomingEvents>>([])
+
+watch(() => route.fullPath, () => {
+  menuOpen.value = false
+})
+
+function handleEscape(event: KeyboardEvent) {
+  if (event.key === 'Escape' && menuOpen.value) {
+    menuOpen.value = false
+  }
+}
 const featuredEventIndex = ref(0)
 let featuredEventTimer: number | undefined
 
@@ -105,10 +147,12 @@ onMounted(() => {
   refreshNow()
   upcomingEvents.value = getUpcomingEvents(now.value, FEATURED_EVENT_LIMIT)
   startFeaturedEventRotation()
+  window.addEventListener('keydown', handleEscape)
 })
 
 onBeforeUnmount(() => {
   stopFeaturedEventRotation()
+  window.removeEventListener('keydown', handleEscape)
 })
 
 function scrollToCalendar() {

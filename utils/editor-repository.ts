@@ -35,14 +35,15 @@ export class EditorRepository {
   constructor(
     config: EditorConfig,
     token: string,
-    request: typeof fetch = fetch,
+    request: typeof fetch = (...args) => globalThis.fetch(...args),
   ) {
     this.config = config;
     this.token = token;
     this.request = request;
   }
   private async api(path: string, method = "GET", body?: any): Promise<any> {
-    const response = await this.request(
+    const req = this.request;
+    const response = await req(
       `https://api.github.com/repos/${this.config.repo}/${path}`,
       {
         method,

@@ -122,17 +122,23 @@ const testimonials = computed<Testimonial[]>(() =>
   ),
 );
 
-const galleryImages = Array.from({ length: 9 }, (_, i) => i + 1);
+const galleryImages = computed(() =>
+  Array.from({ length: settings.value?.gallery?.length || 0 }, (_, i) => i + 1),
+);
 
 type FeedItem =
   | { type: "testimonial"; key: string; data: Testimonial }
   | { type: "gallery-row"; key: string; data: number[] };
 
-function pushGalleryRow(items: FeedItem[], startIdx: number): number {
+function pushGalleryRow(
+  items: FeedItem[],
+  startIdx: number,
+  images: number[],
+): number {
   const pair: number[] = [];
   let idx = startIdx;
-  if (idx < galleryImages.length) pair.push(galleryImages[idx++]);
-  if (idx < galleryImages.length) pair.push(galleryImages[idx++]);
+  if (idx < images.length) pair.push(images[idx++]);
+  if (idx < images.length) pair.push(images[idx++]);
   if (pair.length) {
     items.push({
       type: "gallery-row",
@@ -145,6 +151,7 @@ function pushGalleryRow(items: FeedItem[], startIdx: number): number {
 
 const feed = computed<FeedItem[]>(() => {
   const items: FeedItem[] = [];
+  const images = galleryImages.value;
   let galleryIdx = 0;
 
   for (let i = 0; i < testimonials.value.length; i += 2) {
@@ -160,11 +167,11 @@ const feed = computed<FeedItem[]>(() => {
         data: testimonials.value[i + 1],
       });
     }
-    galleryIdx = pushGalleryRow(items, galleryIdx);
+    galleryIdx = pushGalleryRow(items, galleryIdx, images);
   }
 
-  while (galleryIdx < galleryImages.length) {
-    galleryIdx = pushGalleryRow(items, galleryIdx);
+  while (galleryIdx < images.length) {
+    galleryIdx = pushGalleryRow(items, galleryIdx, images);
   }
 
   return items;

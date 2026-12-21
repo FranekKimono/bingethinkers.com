@@ -2,8 +2,9 @@
   <div>
     <template v-if="isAdmin"><NuxtPage /></template>
     <template v-else
-      ><SiteNav :show-faq="true" />
-      <main><NuxtPage /></main>
+      ><a href="#main-content" class="skip-link">Skip to content</a>
+      <SiteNav :show-faq="true" />
+      <main id="main-content"><NuxtPage /></main>
       <SiteFooter
     /></template>
   </div>

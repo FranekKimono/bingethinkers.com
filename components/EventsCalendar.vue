@@ -422,7 +422,8 @@ function nextMonth() {
 
   .events-calendar__event-name,
   .events-calendar__event-time,
-  .events-calendar__event-venue {
+  .events-calendar__event-venue,
+  .events-calendar__events .event-cancelled-label {
     display: none;
   }
 

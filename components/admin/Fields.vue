@@ -7,6 +7,7 @@
           v-for="(entry, index) in getField(modelValue, field.key)"
           :key="index"
           class="editor-entry"
+          :open="openedIndex[field.key] === Number(index)"
         >
           <summary>
             {{
@@ -25,15 +26,34 @@
             @update:model-value="updateEntry(field.key, Number(index), $event)"
             @upload="emit('upload', $event)"
           />
-          <button
-            v-if="!field.fixed"
-            type="button"
-            class="editor-danger"
-            @click="removeEntry(field.key, Number(index))"
-          >
-            Remove
-            {{ field.label === "Questions" ? "question" : "testimonial" }}
-          </button>
+          <div v-if="!field.fixed" class="editor-inline editor-entry-actions">
+            <button
+              type="button"
+              :disabled="Number(index) === 0"
+              aria-label="Move item up"
+              @click="moveEntry(field.key, Number(index), -1)"
+            >
+              ↑ Up
+            </button>
+            <button
+              type="button"
+              :disabled="
+                Number(index) === getField(modelValue, field.key).length - 1
+              "
+              aria-label="Move item down"
+              @click="moveEntry(field.key, Number(index), 1)"
+            >
+              ↓ Down
+            </button>
+            <button
+              type="button"
+              class="editor-danger"
+              @click="removeEntry(field.key, Number(index))"
+            >
+              Remove
+              {{ field.label === "Questions" ? "question" : "testimonial" }}
+            </button>
+          </div>
         </details>
         <button v-if="!field.fixed" type="button" @click="addEntry(field)">
           + Add {{ field.label === "Questions" ? "question" : "testimonial" }}
@@ -94,6 +114,7 @@ const props = defineProps<{
     upload: [image: PendingImage];
   }>();
 const uid = useId();
+const openedIndex = reactive<Record<string, number>>({});
 function change(key: string, value: any) {
   const data = JSON.parse(JSON.stringify(props.modelValue));
   setField(data, key, value);
@@ -104,15 +125,26 @@ function updateEntry(key: string, index: number, value: any) {
   entries[index] = value;
   change(key, entries);
 }
+function moveEntry(key: string, index: number, delta: number) {
+  const entries = [...getField(props.modelValue, key)];
+  const target = index + delta;
+  if (target < 0 || target >= entries.length) return;
+  [entries[index], entries[target]] = [entries[target], entries[index]];
+  openedIndex[key] = target;
+  change(key, entries);
+}
 function removeEntry(key: string, index: number) {
+  delete openedIndex[key];
   change(
     key,
     getField(props.modelValue, key).filter((_: any, i: number) => i !== index),
   );
 }
 function addEntry(field: EditorField) {
+  const current = getField(props.modelValue, field.key);
+  openedIndex[field.key] = current.length;
   change(field.key, [
-    ...getField(props.modelValue, field.key),
+    ...current,
     Object.fromEntries((field.fields || []).map((f) => [f.key, ""])),
   ]);
 }

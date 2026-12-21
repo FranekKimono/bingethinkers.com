@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { safeHtml, safeLink, safeImage } from "../utils/page-content.ts";
+import {
+  safeHtml,
+  safeLink,
+  safeImage,
+  getField,
+  setField,
+} from "../utils/page-content.ts";
 
 test("rich copy retains editor formatting and removes executable HTML", () => {
   const clean = safeHtml(
@@ -8,6 +14,20 @@ test("rich copy retains editor formatting and removes executable HTML", () => {
   );
   assert.ok(clean.includes("<p>Hello <strong>world</strong></p>"));
   assert.ok(!/script|alert|onerror|onclick|<img/.test(clean));
+});
+test("rich copy strips protocol-relative links and adds noopener noreferrer to external links", () => {
+  const external = safeHtml('<a href="https://example.com">Site</a>');
+  assert.ok(external.includes('href="https://example.com"'));
+  assert.ok(external.includes('rel="noopener noreferrer"'));
+
+  const protoRel = safeHtml('<a href="//evil.example/phish">Phish</a>');
+  assert.ok(!protoRel.includes("evil.example"));
+});
+test("getField and setField ignore prototype pollution keys", () => {
+  const obj: Record<string, any> = { a: { b: 1 } };
+  setField(obj, "__proto__.polluted", "yes");
+  assert.equal(({} as any).polluted, undefined);
+  assert.equal(getField(obj, "constructor.prototype"), undefined);
 });
 test("button destinations accept website links and reject executable or ambiguous URLs", () => {
   for (const link of [

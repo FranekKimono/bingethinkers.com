@@ -5,7 +5,10 @@
         <div>
           <p class="editor-eyebrow">SAVED PLACES</p>
           <h1>Your Locations</h1>
-          <p>Add a place once, then use it whenever you plan an Event.</p>
+          <p>
+            Add a place once, then reuse it whenever you plan an Event. Apply
+            your edits and click <strong>Save &amp; publish</strong> when ready.
+          </p>
         </div>
         <button type="button" class="editor-primary" @click="create">
           + Add Location
@@ -26,6 +29,7 @@
           v-for="location in filtered"
           :key="location.id"
           class="location-card"
+          :class="{ 'location-card-selected': draft?.id === location.id }"
         >
           <div>
             <span v-if="location.archived" class="editor-badge">Archived</span>
@@ -62,7 +66,7 @@
           ×
         </button>
       </div>
-      <form class="editor-fields" @submit.prevent="emit('publish')">
+      <form class="editor-fields" @submit.prevent="applyEditor">
         <label for="location-name">Location name</label
         ><input id="location-name" v-model="draft.name" required /><label
           for="location-address"
@@ -78,7 +82,14 @@
           Events. If the venue moved, add a new Location instead.
         </p>
         <p v-if="error" role="alert" class="editor-error">{{ error }}</p>
-        <button type="submit" class="editor-primary">Save &amp; publish</button>
+        <div class="editor-panel-actions">
+          <button type="submit" class="editor-primary">
+            {{ existing ? "Apply changes" : "Add Location" }}
+          </button>
+          <button type="button" @click="emit('publish')">
+            Save &amp; publish
+          </button>
+        </div>
       </form>
     </aside>
   </div>
@@ -115,6 +126,12 @@ function focusPanel() {
     panel.value?.querySelector("input")?.focus({ preventScroll: true });
   });
 }
+function handleKeydown(e: KeyboardEvent) {
+  if (e.key === "Escape" && draft.value) close();
+}
+onMounted(() => window.addEventListener("keydown", handleKeydown));
+onBeforeUnmount(() => window.removeEventListener("keydown", handleKeydown));
+
 const filtered = computed(() =>
   props.modelValue.filter(
     (l) =>
@@ -136,9 +153,10 @@ function usage(id: string) {
   ).size;
 }
 function edit(location: Location) {
+  if (draft.value?.id === location.id) return;
   if (
     panelDirty.value &&
-    !confirm("Discard the changes in the Location panel?")
+    !confirm("Discard the unapplied changes in the Location panel?")
   )
     return;
   draft.value = { ...location };
@@ -150,7 +168,7 @@ function edit(location: Location) {
 function create() {
   if (
     panelDirty.value &&
-    !confirm("Discard the changes in the Location panel?")
+    !confirm("Discard the unapplied changes in the Location panel?")
   )
     return;
   draft.value = {
@@ -167,7 +185,7 @@ function create() {
 function close() {
   if (
     panelDirty.value &&
-    !confirm("Discard the changes in the Location panel?")
+    !confirm("Discard the unapplied changes in the Location panel?")
   )
     return;
   draft.value = null;

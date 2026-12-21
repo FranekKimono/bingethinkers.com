@@ -1,8 +1,29 @@
 <template>
-  <div class="editor">
+  <div v-if="!data" class="admin-gate-page">
+    <SiteNav :show-faq="true" />
+    <main class="admin-gate">
+      <button
+        type="button"
+        class="btn btn-primary"
+        :disabled="loading || !config"
+        @click="signIn"
+      >
+        {{ loading ? "Loading…" : "Sign in with GitHub" }}
+      </button>
+      <p
+        v-if="error"
+        class="form-feedback form-feedback--error admin-gate-error"
+        role="alert"
+      >
+        {{ error }}
+      </p>
+    </main>
+    <SiteFooter />
+  </div>
+  <div v-else class="editor">
     <header class="editor-topbar">
       <a href="/admin/" class="editor-brand"><span>BT</span> Site editor</a>
-      <nav v-if="data" aria-label="Editor tools">
+      <nav aria-label="Editor tools">
         <button
           v-for="item in tabs"
           :key="item.id"
@@ -21,9 +42,9 @@
         ><a href="/" target="_blank" rel="noopener">View site ↗</a
         ><button v-if="token" type="button" @click="signOut">Sign out</button
         ><button
-          v-if="data"
           type="button"
           class="editor-primary"
+          :class="{ 'editor-publish-ready': dirty || editing }"
           :disabled="busy || (!dirty && !editing)"
           @click="publish"
         >
@@ -34,42 +55,31 @@
     <div
       v-if="message || error || dirty || editing"
       class="editor-status"
-      :class="{ 'editor-status-error': error }"
+      :class="{
+        'editor-status-error': error,
+        'editor-status-dirty': !error && !message && (dirty || editing),
+      }"
       :role="error ? 'alert' : 'status'"
     >
-      <span>{{ error || message || "You have unpublished changes." }}</span>
-      <div v-if="error && data" class="editor-inline">
-        <button type="button" @click="downloadChanges">Download changes</button
-        ><button type="button" :disabled="busy" @click="reload">
-          Reload latest
+      <span>{{ statusSummary }}</span>
+      <div class="editor-inline">
+        <button
+          v-if="dirty && !error"
+          type="button"
+          :disabled="busy"
+          @click="discardAll"
+        >
+          Discard changes
         </button>
+        <template v-if="error">
+          <button type="button" @click="downloadChanges">Download changes</button
+          ><button type="button" :disabled="busy" @click="reload">
+            Reload latest
+          </button>
+        </template>
       </div>
     </div>
-    <div v-if="loading" class="editor-welcome">
-      <h1>Opening your editor…</h1>
-      <p>Loading the latest website content.</p>
-    </div>
-    <div v-else-if="!data" class="editor-welcome">
-      <span class="editor-welcome-mark">BT</span>
-      <p class="editor-eyebrow">BINGE THINKERS</p>
-      <h1>A little planning.<br />A great night.</h1>
-      <p>
-        Manage your calendar, saved Locations, and website pages in one place.
-      </p>
-      <button
-        type="button"
-        class="editor-primary"
-        :disabled="!config"
-        @click="signIn"
-      >
-        Sign in with GitHub
-      </button>
-      <p class="editor-muted">
-        Use the GitHub account you already use to edit the site.
-      </p>
-    </div>
-    <template v-else>
-      <fieldset class="editor-content" :disabled="busy">
+    <fieldset class="editor-content" :disabled="busy">
         <AdminCalendar
           v-if="tab === 'calendar'"
           ref="calendarEditor"
@@ -91,23 +101,18 @@
         <section v-else class="page-workspace">
           <div class="page-preview-column">
             <div class="page-toolbar">
-              <div>
-                <p class="editor-eyebrow">VISUAL PAGE EDITOR</p>
-                <label for="page-choice" class="visually-hidden"
-                  >Page to edit</label
-                ><select
-                  id="page-choice"
-                  v-model="pageId"
-                  @change="sectionId = pageSections[pageId][0].id"
+              <div class="page-switcher" role="tablist" aria-label="Pages">
+                <button
+                  v-for="page in pageChoices"
+                  :key="page.id"
+                  type="button"
+                  role="tab"
+                  :aria-selected="pageId === page.id"
+                  :class="{ active: pageId === page.id }"
+                  @click="selectPage(page.id)"
                 >
-                  <option
-                    v-for="page in pageChoices"
-                    :key="page.id"
-                    :value="page.id"
-                  >
-                    {{ page.label }}
-                  </option>
-                </select>
+                  {{ page.label }}
+                </button>
               </div>
               <div class="editor-inline">
                 <button
@@ -122,13 +127,19 @@
                   @click="mobilePreview = true"
                 >
                   Phone</button
-                ><button type="button" @click="sectionId = 'settings'">
+                ><button
+                  type="button"
+                  :class="{ active: sectionId === 'settings' }"
+                  @click="sectionId = 'settings'"
+                >
                   Page settings
                 </button>
               </div>
             </div>
             <p class="page-instructions">
-              Click a section to edit it. Your page layout stays in place.
+              Click any highlighted section in the preview below to edit it.
+              Your changes appear immediately; click
+              <strong>Save &amp; publish</strong> when ready.
             </p>
             <div
               class="page-preview-frame"
@@ -146,8 +157,7 @@
             <p class="editor-eyebrow">
               {{ sectionId === "settings" ? "PAGE SETTINGS" : "EDIT SECTION" }}
             </p>
-            <label for="section-choice" class="visually-hidden"
-              >Section to edit</label
+            <label for="section-choice">Section</label
             ><select id="section-choice" v-model="sectionId">
               <option
                 v-for="section in [...pageSections[pageId], pageSettings]"
@@ -158,8 +168,8 @@
               </option>
             </select>
             <p class="editor-muted">
-              Changes appear in the preview. Save &amp; publish when you’re
-              ready.
+              Changes appear in the preview right away. Save &amp; publish when
+              you’re ready.
             </p>
             <AdminFields
               :key="`${pageId}-${sectionId}`"
@@ -172,7 +182,6 @@
           </aside>
         </section>
       </fieldset>
-    </template>
   </div>
 </template>
 <script setup lang="ts">
@@ -230,17 +239,51 @@ const activeSection = computed(() =>
     : pageSections[pageId.value].find((s) => s.id === sectionId.value) ||
       pageSections[pageId.value][0],
 );
-const dirty = computed(
-  () =>
-    !!data.value &&
-    (images.value.length > 0 ||
-      JSON.stringify(data.value) !== JSON.stringify(snapshot.value?.data)),
-);
+const changedAreas = computed(() => {
+  if (!data.value || !snapshot.value) return [];
+  const areas: string[] = [];
+  if (
+    JSON.stringify(data.value.events) !==
+    JSON.stringify(snapshot.value.data.events)
+  )
+    areas.push("Calendar");
+  if (
+    JSON.stringify(data.value.locations) !==
+    JSON.stringify(snapshot.value.data.locations)
+  )
+    areas.push("Locations");
+  const changedPages = pageChoices
+    .filter(
+      (p) =>
+        JSON.stringify(data.value!.pages[p.id]) !==
+        JSON.stringify(snapshot.value!.data.pages[p.id]),
+    )
+    .map((p) => p.label);
+  if (changedPages.length) areas.push(...changedPages);
+  if (images.value.length)
+    areas.push(
+      `${images.value.length} new image${images.value.length === 1 ? "" : "s"}`,
+    );
+  return areas;
+});
+const dirty = computed(() => changedAreas.value.length > 0);
+const statusSummary = computed(() => {
+  if (error.value) return error.value;
+  if (message.value) return message.value;
+  if (changedAreas.value.length) {
+    return `Unpublished changes: ${changedAreas.value.join(" · ")}${editing.value ? " (plus open panel)" : ""}.`;
+  }
+  return "You have edits open in the panel. Apply them or click Save & publish.";
+});
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
 let popup: Window | null = null,
   authTimer: ReturnType<typeof setInterval> | undefined,
   authStarted = false;
 const repo = () => new EditorRepository(config.value!, token.value);
+function selectPage(id: string) {
+  pageId.value = id;
+  sectionId.value = pageSections[id][0].id;
+}
 function captureError(e: unknown) {
   error.value =
     e instanceof Error
@@ -263,8 +306,16 @@ async function load() {
     loading.value = false;
   }
 }
+function isLocalHost(hostname: string) {
+  return (
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "[::1]"
+  );
+}
 onMounted(async () => {
   try {
+    localStorage.removeItem("decap-oauth-pending");
     const res = await fetch("/admin/editor-config.json", { cache: "no-store" });
     if (!res.ok)
       throw new Error(
@@ -272,12 +323,11 @@ onMounted(async () => {
       );
     config.value = await res.json();
     const configured = new URL(config.value!.oauthBase);
-    // Sign-in only completes on the OAuth origin, so always edit from there.
+    // Sign-in only completes on the OAuth origin, so always edit from there
+    // (except on localhost, where local preview/dev is used).
     if (
       location.origin !== configured.origin &&
-      ((location.hostname.endsWith(".pages.dev") &&
-        configured.hostname.endsWith(".pages.dev")) ||
-        location.hostname === `www.${configured.hostname}`)
+      !isLocalHost(location.hostname)
     ) {
       location.replace(`${configured.origin}/admin/`);
       return;
@@ -340,7 +390,9 @@ function signIn() {
     if (raw) {
       localStorage.removeItem("decap-oauth-pending");
       try {
-        completeAuth(JSON.parse(raw));
+        const parsed = JSON.parse(raw);
+        if (parsed.expiresAt && Date.now() > parsed.expiresAt) return;
+        completeAuth(parsed);
       } catch {
         error.value = "Could not finish sign-in. Please try again.";
       }
@@ -355,7 +407,10 @@ async function completeAuth(payload: any) {
     payload.status !== "success" ||
     typeof payload.content?.token !== "string"
   ) {
-    error.value = "Sign-in was not completed. Please try again.";
+    const detail = payload.content?.error_description || payload.content?.error;
+    error.value = detail
+      ? `Sign-in failed: ${detail}`
+      : "Sign-in was not completed. Please try again.";
     return;
   }
   token.value = payload.content.token;
@@ -410,10 +465,27 @@ function beforeUnload(event: BeforeUnloadEvent) {
   }
 }
 function changeTab(next: string) {
-  if (editing.value && !confirm("Discard the unsaved changes in this panel?"))
+  if (next === tab.value) return;
+  if (editing.value && !confirm("Discard the unapplied edits in this panel?"))
     return;
   editing.value = false;
   tab.value = next;
+}
+function discardAll() {
+  if (!snapshot.value) return;
+  if (
+    !confirm(
+      "Discard all unpublished changes and return to the last saved version?",
+    )
+  )
+    return;
+  data.value = clone(snapshot.value.data);
+  for (const image of images.value) URL.revokeObjectURL(image.preview);
+  images.value = [];
+  editing.value = false;
+  error.value = "";
+  message.value = "Unpublished changes discarded.";
+  sendPreview();
 }
 function signOut() {
   if (
@@ -422,6 +494,7 @@ function signOut() {
   )
     return;
   sessionStorage.removeItem("binge-editor-token");
+  localStorage.removeItem("decap-oauth-pending");
   token.value = "";
   data.value = undefined;
   snapshot.value = undefined;

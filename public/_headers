@@ -4,14 +4,22 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Strict-Transport-Security: max-age=31536000
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
-  Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'
+  Content-Security-Policy: frame-ancestors 'self'; frame-src 'none'; base-uri 'self'; object-src 'none'; form-action 'self'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; upgrade-insecure-requests
 
 /admin/*
+  ! X-Frame-Options
+  ! Content-Security-Policy
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'; frame-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://api.github.com https://maps.googleapis.com https://places.googleapis.com; upgrade-insecure-requests
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Cross-Origin-Embedder-Policy: unsafe-none
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-cache
 
 /admin/index.html
+  ! X-Frame-Options
+  ! Content-Security-Policy
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'; frame-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://api.github.com https://maps.googleapis.com https://places.googleapis.com; upgrade-insecure-requests
   Cross-Origin-Opener-Policy: same-origin-allow-popups
   Cross-Origin-Embedder-Policy: unsafe-none

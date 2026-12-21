@@ -1,4 +1,8 @@
-import { renderAuthRedirect, oauthHtmlHeaders, OAUTH_STATE_COOKIE } from '../utils/oauth-html'
+import {
+  canonicalOAuthBase,
+  renderAuthRedirect,
+  OAUTH_STATE_COOKIE,
+} from '../utils/oauth-html'
 import { getRuntimeEnv } from '../utils/runtime-env'
 
 export default defineEventHandler((event) => {
@@ -8,7 +12,12 @@ export default defineEventHandler((event) => {
   }
 
   const url = getRequestURL(event)
-  const oauthBase = (getRuntimeEnv(event, 'CMS_OAUTH_BASE_URL') || url.origin).replace(/\/$/, '')
+  const oauthBase = canonicalOAuthBase(url, getRuntimeEnv(event, 'CMS_OAUTH_BASE_URL'))
+
+  // Ensure the state cookie is issued on the exact same origin as redirect_uri.
+  if (url.origin !== oauthBase) {
+    return sendRedirect(event, `${oauthBase}/api/auth`, 302)
+  }
 
   // CSRF protection: the callback only accepts the state this browser was given.
   const state = crypto.randomUUID()
@@ -26,8 +35,9 @@ export default defineEventHandler((event) => {
   redirectUrl.searchParams.set('scope', 'repo')
   redirectUrl.searchParams.set('state', state)
 
-  for (const [key, value] of Object.entries(oauthHtmlHeaders)) {
+  const { html, headers } = renderAuthRedirect(redirectUrl.href)
+  for (const [key, value] of Object.entries(headers)) {
     setResponseHeader(event, key, value)
   }
-  return renderAuthRedirect(redirectUrl.href)
+  return html
 })

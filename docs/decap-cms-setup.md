@@ -16,14 +16,25 @@ Optional extra gate: [Cloudflare Access](https://developers.cloudflare.com/cloud
 
 ### 1. GitHub OAuth App
 
+> **Important:** A GitHub **OAuth App** only supports **one** Authorization callback URL. If you need sign-in on both production and a preview branch, create two separate OAuth Apps (one for Production, one for Preview) — or use a **GitHub App**, which supports multiple callback URLs and can be scoped to just this repository (`Contents: Read and write`).
+
+**Production OAuth App:**
+
 1. GitHub → **Settings** → **Developer settings** → **OAuth Apps** → **New OAuth App**
-2. **Application name:** Binge Thinkers CMS (or similar)
+2. **Application name:** Binge Thinkers CMS
 3. **Homepage URL:** `https://bingethinkers.com`
-4. **Authorization callback URLs** (add both):
-   - `https://bingethinkers.com/api/callback` — production
-   - `https://dev.bingethinkers-com.pages.dev/api/callback` — preview CMS on `dev`
+4. **Authorization callback URL:** `https://bingethinkers.com/api/callback`
 5. Create the app and note the **Client ID**
 6. Generate a **Client Secret**
+
+**Optional Preview OAuth App (only if you also edit on `dev`):**
+
+1. Create a second OAuth App (e.g. *Binge Thinkers CMS (Preview)*)
+2. **Homepage URL:** `https://dev.bingethinkers-com.pages.dev`
+3. **Authorization callback URL:** `https://dev.bingethinkers-com.pages.dev/api/callback`
+4. Store its Client ID and Secret in Cloudflare Pages under **Preview** only.
+
+If GitHub shows *"The redirect_uri is not associated with this application"*, check the Authorization callback URL on the OAuth App matching `GITHUB_CLIENT_ID` — it must match `https://bingethinkers.com/api/callback` for production (or `https://dev.bingethinkers-com.pages.dev/api/callback` for `dev`).
 
 Preview builds use **same-origin OAuth** on `https://dev.bingethinkers-com.pages.dev` (stable branch URL). Open `/admin/` on that URL when testing CMS on `dev`, not the per-deploy hash URL.
 

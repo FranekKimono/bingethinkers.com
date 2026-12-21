@@ -1,3 +1,20 @@
+.admin-gate-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.admin-gate {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 1.5rem;
+  text-align: center;
+}
+.admin-gate-error {
+  max-width: 440px;
+}
 .editor {
   --ed-ink: #28222e;
   --ed-muted: #6c6374;
@@ -214,6 +231,12 @@
   color: #321945;
   border-color: #e8c5f2;
 }
+.editor .editor-top-actions .editor-publish-ready {
+  background: #f08bc0;
+  border-color: #f08bc0;
+  color: #210d30;
+  box-shadow: 0 0 0 2px #f08bc044;
+}
 .editor .editor-badge {
   display: inline-flex;
   align-items: center;
@@ -239,6 +262,11 @@
   border-bottom: 1px solid #dac9e4;
   color: #4a2f5a;
   font-size: 13px;
+}
+.editor .editor-status-dirty {
+  background: #fdf3dc;
+  border-bottom-color: #e6d19d;
+  color: #5c4208;
 }
 .editor .editor-status-error,
 .editor .editor-error {
@@ -344,6 +372,29 @@
 .calendar-day-empty {
   background: #faf8fb;
 }
+.calendar-day-clickable {
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.calendar-day-clickable:hover {
+  background: #faf6fd;
+}
+.calendar-day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.calendar-add-hint {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ed-accent);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.calendar-day-clickable:hover .calendar-add-hint {
+  opacity: 0.85;
+}
 .editor .calendar-date {
   display: flex;
   border: 0;
@@ -353,7 +404,7 @@
   padding: 0;
   font-size: 12px;
   font-weight: 600;
-  margin-bottom: 8px;
+  margin-bottom: 0;
   background: transparent;
 }
 .editor .calendar-today .calendar-date {
@@ -374,6 +425,16 @@
   overflow-wrap: anywhere;
   font-size: 11px;
   line-height: 1.4;
+}
+.editor .calendar-event-selected {
+  outline: 2px solid var(--ed-accent);
+  background: #e5d4f0;
+}
+.calendar-repeat-mark {
+  display: inline !important;
+  margin-left: 4px;
+  font-size: 11px;
+  opacity: 0.75;
 }
 .calendar-event strong,
 .calendar-event span,
@@ -447,6 +508,78 @@
   color: #5b4b65 !important;
   line-height: 1.6;
 }
+.editor-summary {
+  font-size: 12px;
+  font-weight: 600;
+  background: #f3ebf8;
+  border: 1px solid #dfd0ea;
+  border-radius: 8px;
+  padding: 9px 11px;
+  color: #4a2866 !important;
+  margin: 0 0 14px !important;
+}
+.editor .scope-picker {
+  border: 1px solid var(--ed-line);
+  border-radius: 8px;
+  padding: 10px;
+  margin: 4px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.editor .scope-picker legend {
+  font-size: 12px;
+  font-weight: 650;
+  padding: 0 5px;
+}
+.editor .scope-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  cursor: pointer;
+  margin: 0;
+  font-weight: 500;
+}
+.editor .scope-option:hover {
+  background: #f8f4fb;
+}
+.editor .scope-option.active {
+  background: #f2eaf8;
+  border-color: #c8aedc;
+}
+.editor .scope-option input[type="radio"] {
+  width: 15px;
+  height: 15px;
+  min-height: 0;
+  margin-top: 2px;
+  accent-color: var(--ed-accent);
+  flex-shrink: 0;
+}
+.editor .scope-option strong,
+.editor .scope-option small {
+  display: block;
+}
+.editor .scope-option strong {
+  font-size: 12px;
+  font-weight: 650;
+}
+.editor-panel-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 6px;
+}
+.editor-panel-secondary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ed-line);
+  margin-top: 4px;
+}
 .editor .editor-card {
   border: 1px solid var(--ed-line);
   padding: 15px;
@@ -502,6 +635,10 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 24px;
+}
+.location-card-selected {
+  border-color: var(--ed-accent);
+  box-shadow: 0 0 0 2px #64348a28;
 }
 .editor .location-card h2 {
   font-size: 18px;
@@ -609,15 +746,23 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
+  flex-wrap: wrap;
 }
-.editor .page-toolbar select {
-  font-size: 19px;
-  font-weight: 700;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  min-width: 200px;
+.page-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.editor .page-switcher button {
+  font-size: 12px;
+  padding: 7px 11px;
+  border-radius: 999px;
+}
+.editor .page-switcher button.active {
+  background: var(--ed-accent);
+  border-color: var(--ed-accent);
+  color: #fff;
 }
 .editor .page-toolbar button {
   font-size: 12px;
@@ -626,6 +771,10 @@
 .editor .page-toolbar button.active {
   background: var(--ed-soft);
   color: var(--ed-accent);
+}
+.editor .page-switcher button.active {
+  background: var(--ed-accent);
+  color: #fff;
 }
 .editor .page-instructions {
   font-size: 12px;
@@ -661,9 +810,32 @@
   padding: 25px;
 }
 .editor .page-panel > select {
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 650;
   margin: 0 0 12px;
+}
+.editor-entry-actions {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ed-line);
+}
+.editor-entry-actions button {
+  font-size: 12px;
+  padding: 6px 9px;
+}
+.editor-entry-actions .editor-danger {
+  margin-top: 0;
+  margin-left: auto;
+}
+.rich-link-bar {
+  padding: 8px;
+  border-bottom: 1px solid var(--ed-line);
+  background: #faf7fc;
+}
+.rich-link-error {
+  display: block;
+  color: #a22b38 !important;
+  margin-top: 6px;
 }
 .editor-entry {
   border: 1px solid var(--ed-line);

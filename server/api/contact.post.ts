@@ -2,6 +2,7 @@ import { Resend } from 'resend'
 import { getRuntimeEnv } from '../utils/runtime-env'
 
 const LIMITS = { name: 120, email: 254, phone: 40, message: 5000 }
+const MAX_BODY_BYTES = 16 * 1024
 
 /** Trimmed single-line text; control characters (including CR/LF) are removed. */
 function line(value: unknown, max: number): string | null {
@@ -11,7 +12,35 @@ function line(value: unknown, max: number): string | null {
   return text.length <= max ? text : null
 }
 
+function isAllowedOrigin(origin: string, requestOrigin: string): boolean {
+  if (origin === requestOrigin) return true
+  if (origin === 'https://bingethinkers.com' || origin === 'https://www.bingethinkers.com') {
+    return true
+  }
+  return false
+}
+
 export default defineEventHandler(async (event) => {
+  const contentLength = Number(getHeader(event, 'content-length') || 0)
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+    throw createError({ statusCode: 413, message: 'Message is too large.' })
+  }
+
+  const contentType = (getHeader(event, 'content-type') || '').toLowerCase()
+  if (!contentType.includes('application/json')) {
+    throw createError({ statusCode: 415, message: 'Unsupported content type.' })
+  }
+
+  const origin = getHeader(event, 'origin')
+  if (origin && !isAllowedOrigin(origin, getRequestURL(event).origin)) {
+    throw createError({ statusCode: 403, message: 'Forbidden origin.' })
+  }
+
+  const secFetchSite = getHeader(event, 'sec-fetch-site')
+  if (secFetchSite && secFetchSite !== 'same-origin' && secFetchSite !== 'same-site' && secFetchSite !== 'none') {
+    throw createError({ statusCode: 403, message: 'Cross-site requests are not allowed.' })
+  }
+
   const body = await readBody(event).catch(() => null)
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     throw createError({ statusCode: 400, message: 'Invalid request.' })

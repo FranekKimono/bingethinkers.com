@@ -5,7 +5,11 @@
         <div>
           <p class="editor-eyebrow">PUBLIC EVENTS</p>
           <h1>Your calendar</h1>
-          <p>Choose a date to add an Event. Choose an Event to make changes.</p>
+          <p>
+            Click any date to add an Event, or click an existing Event to edit
+            it. You can make several changes before clicking
+            <strong>Save &amp; publish</strong>.
+          </p>
         </div>
         <button type="button" class="editor-primary" @click="create(today)">
           + Add Event
@@ -38,29 +42,44 @@
             class="calendar-day"
             :class="{
               'calendar-day-empty': !date,
+              'calendar-day-clickable': !!date,
               'calendar-today': date === today,
             }"
+            @click="date && create(date)"
           >
-            <template v-if="date"
-              ><button
-                type="button"
-                class="calendar-date"
-                :aria-label="`Add Event on ${date}`"
-                @click="create(date)"
-              >
-                {{ Number(date.slice(-2)) }}
-              </button>
+            <template v-if="date">
+              <div class="calendar-day-header">
+                <button
+                  type="button"
+                  class="calendar-date"
+                  :aria-label="`Add Event on ${date}`"
+                  @click.stop="create(date)"
+                >
+                  {{ Number(date.slice(-2)) }}
+                </button>
+                <span class="calendar-add-hint" aria-hidden="true">+ Add</span>
+              </div>
               <button
                 v-for="event in byDate[date] || []"
                 :key="event.key"
                 type="button"
                 class="calendar-event"
-                :class="{ 'calendar-event-cancelled': event.cancelled }"
-                @click="select(event)"
+                :class="{
+                  'calendar-event-cancelled': event.cancelled,
+                  'calendar-event-selected': selected?.key === event.key,
+                }"
+                @click.stop="select(event)"
               >
                 <strong
                   >{{ displayTime(event.time) }} ·
-                  {{ locationName(event.locationId) }}</strong
+                  {{ locationName(event.locationId)
+                  }}<span
+                    v-if="isRepeatingOccurrence(event)"
+                    class="calendar-repeat-mark"
+                    title="Part of a repeating series"
+                    aria-label="Repeating"
+                    >↻</span
+                  ></strong
                 ><span>{{ event.title }}</span
                 ><small v-if="event.cancelled">Cancelled</small
                 ><small v-else-if="event.customized">Custom details</small>
@@ -70,7 +89,8 @@
         </div>
       </div>
       <p class="editor-muted">
-        Cancelled Events stay visible to visitors. All times are in Winnipeg.
+        Cancelled Events stay visible to visitors with a Cancelled label. ↻
+        marks repeating series. All times are in Winnipeg.
       </p>
     </section>
     <aside
@@ -96,7 +116,10 @@
           ×
         </button>
       </div>
-      <form @submit.prevent="emit('publish')" class="editor-fields">
+      <p v-if="scheduleSummary" class="editor-summary">
+        {{ scheduleSummary }}
+      </p>
+      <form @submit.prevent="applyEditor" class="editor-fields">
         <label for="event-title">Event title</label
         ><input id="event-title" v-model="draft.title" required />
         <template v-if="selected || draft.recurrence.type !== 'custom'"
@@ -145,7 +168,7 @@
           Use series Location
         </button>
         <button type="button" @click="addingLocation = !addingLocation">
-          + Create a Location
+          {{ addingLocation ? "Cancel new Location" : "+ Create a Location" }}
         </button>
         <fieldset v-if="addingLocation" class="editor-card">
           <legend>New Location</legend>
@@ -162,18 +185,26 @@
             Use this Location
           </button>
         </fieldset>
-        <template v-if="selected && isSeries">
-          <label for="event-scope">Apply changes to</label
-          ><select id="event-scope" v-model="scope">
-            <option value="one">Only this Event</option>
-            <option value="following">This and following Events</option>
-            <option value="all">Entire series</option>
-          </select>
-          <p v-if="scope === 'all'" class="editor-note">
-            Includes earlier dates. Individual custom times and Locations are
-            preserved.
-          </p>
-        </template>
+        <fieldset v-if="selected && isSeries" class="scope-picker">
+          <legend>Apply changes to</legend>
+          <label
+            v-for="option in scopeOptions"
+            :key="option.value"
+            class="scope-option"
+            :class="{ active: scope === option.value }"
+          >
+            <input
+              v-model="scope"
+              type="radio"
+              name="event-scope"
+              :value="option.value"
+            />
+            <span>
+              <strong>{{ option.label }}</strong>
+              <small>{{ option.hint }}</small>
+            </span>
+          </label>
+        </fieldset>
         <template v-if="!selected || !isSeries || scope !== 'one'">
           <label for="repeat-type">Repeats</label
           ><select
@@ -287,25 +318,36 @@
           v-if="selected && (cancellation ?? selected.cancelled)"
           class="editor-note"
         >
-          This Event is marked as cancelled and stays visible on the calendar.
-          Save & publish to apply your changes.
+          This Event is marked as cancelled and stays visible on the calendar
+          with a Cancelled label. Apply or publish to keep this change.
         </p>
         <ul v-if="errors.length" class="editor-error" role="alert">
           <li v-for="error in errors" :key="error">{{ error }}</li>
         </ul>
-        <button type="submit" class="editor-primary">Save &amp; publish</button>
-        <button
-          v-if="selected"
-          type="button"
-          :class="(cancellation ?? selected.cancelled) ? '' : 'editor-danger'"
-          @click="toggleCancellation"
-        >
-          {{
-            (cancellation ?? selected.cancelled)
-              ? "Restore Event"
-              : "Cancel Event"
-          }}
-        </button>
+        <div class="editor-panel-actions">
+          <button type="submit" class="editor-primary">
+            {{ selected ? "Apply changes" : "Add to calendar" }}
+          </button>
+          <button type="button" @click="emit('publish')">
+            Save &amp; publish
+          </button>
+        </div>
+        <div v-if="selected" class="editor-panel-secondary">
+          <button type="button" @click="duplicateSelected">
+            Duplicate to another date
+          </button>
+          <button
+            type="button"
+            :class="(cancellation ?? selected.cancelled) ? '' : 'editor-danger'"
+            @click="toggleCancellation"
+          >
+            {{
+              (cancellation ?? selected.cancelled)
+                ? "Restore Event"
+                : "Cancel Event"
+            }}
+          </button>
+        </div>
         <p v-if="selected && scope === 'all'" class="editor-note">
           Cancel or Restore also applies to earlier Events in this series.
         </p>
@@ -319,6 +361,7 @@ import {
   resolveOccurrence,
   dateKey,
   parseDate,
+  addDays,
   validDate,
   displayTime,
   editEvents,
@@ -417,6 +460,12 @@ function focusPanel() {
     panel.value?.querySelector("input")?.focus({ preventScroll: true });
   });
 }
+function handleKeydown(e: KeyboardEvent) {
+  if (e.key === "Escape" && draft.value) close();
+}
+onMounted(() => window.addEventListener("keydown", handleKeydown));
+onBeforeUnmount(() => window.removeEventListener("keydown", handleKeydown));
+
 const originalRecord = computed(() =>
     props.modelValue.find((r) => r.id === selected.value?.recordId),
   ),
@@ -426,6 +475,71 @@ const originalRecord = computed(() =>
       props.modelValue.filter((r) => r.seriesId === selected.value?.seriesId)
         .length > 1,
   );
+function isRepeatingOccurrence(item: Occurrence) {
+  const record = props.modelValue.find((r) => r.id === item.recordId);
+  return (
+    record?.recurrence.type !== "once" ||
+    props.modelValue.filter((r) => r.seriesId === item.seriesId).length > 1
+  );
+}
+function shortDate(key: string) {
+  if (!validDate(key)) return key;
+  return parseDate(key).toLocaleDateString("en-CA", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+}
+const scopeOptions = computed(() => {
+  const dateLabel = selected.value ? shortDate(selected.value.date) : "this date";
+  return [
+    { value: "one" as Scope, label: "Only this Event", hint: `Just ${dateLabel}` },
+    {
+      value: "following" as Scope,
+      label: "This and following Events",
+      hint: `${dateLabel} and later dates`,
+    },
+    {
+      value: "all" as Scope,
+      label: "Entire series",
+      hint: "Every date in this series (keeps custom overrides)",
+    },
+  ];
+});
+const scheduleSummary = computed(() => {
+  if (!draft.value) return "";
+  const timeText = draft.value.time ? ` at ${displayTime(draft.value.time)}` : "";
+  const rec = draft.value.recurrence;
+  const endText =
+    draft.value.endDate && validDate(draft.value.endDate)
+      ? `, until ${shortDate(draft.value.endDate)}`
+      : "";
+  if (rec.type === "once") {
+    return validDate(eventDate.value)
+      ? `One-time Event on ${shortDate(eventDate.value)}${timeText}.`
+      : "One-time Event.";
+  }
+  if (rec.type === "weekly") {
+    const days = [...rec.weekdays]
+      .sort((a, b) => a - b)
+      .map((d) => weekdays[d])
+      .join(", ");
+    const freq =
+      rec.interval > 1 ? `Every ${rec.interval} weeks` : "Every week";
+    return `${freq}${days ? ` on ${days}` : ""}${timeText}${endText}.`;
+  }
+  if (rec.type === "monthly") {
+    return `Monthly on day ${rec.dayOfMonth}${timeText}${endText}.`;
+  }
+  if (rec.type === "monthlyWeekday") {
+    const nthLabels = rec.nths
+      .map((n) => nthOptions.find((o) => o.value === n)?.label || String(n))
+      .join(" & ");
+    return `Monthly on the ${nthLabels || "chosen"} ${weekdays[rec.weekday]}${timeText}${endText}.`;
+  }
+  const count = rec.dates.length;
+  return `${count} hand-picked date${count === 1 ? "" : "s"}${timeText}.`;
+});
 const selectableLocations = computed(() =>
   props.locations.filter(
     (l) => !l.archived || l.id === draft.value?.locationId,
@@ -444,7 +558,8 @@ function showToday() {
   month.value = new Date(now.value.getFullYear(), now.value.getMonth(), 1);
 }
 function select(item: Occurrence) {
-  if (panelDirty.value && !confirm("Discard the changes in the Event panel?"))
+  if (selected.value?.key === item.key) return;
+  if (panelDirty.value && !confirm("Discard the unapplied changes in the Event panel?"))
     return;
   cancellation.value = null;
   selected.value = item;
@@ -464,7 +579,7 @@ function select(item: Occurrence) {
   focusPanel();
 }
 function create(date: string) {
-  if (panelDirty.value && !confirm("Discard the changes in the Event panel?"))
+  if (panelDirty.value && !confirm("Discard the unapplied changes in the Event panel?"))
     return;
   const id = crypto.randomUUID();
   cancellation.value = null;
@@ -486,8 +601,36 @@ function create(date: string) {
   initialDraft.value = fingerprint();
   focusPanel();
 }
+function duplicateSelected() {
+  if (!draft.value) return;
+  const nextDate = validDate(eventDate.value)
+    ? addDays(eventDate.value, 7)
+    : today.value;
+  const id = crypto.randomUUID();
+  const title = draft.value.title;
+  const time = draft.value.time;
+  const locationId = draft.value.locationId;
+  cancellation.value = null;
+  selected.value = null;
+  draft.value = {
+    id,
+    seriesId: id,
+    title,
+    time,
+    locationId,
+    startDate: nextDate,
+    recurrence: { type: "once", date: nextDate },
+    exceptions: {},
+  };
+  eventDate.value = nextDate;
+  scope.value = "one";
+  errors.value = [];
+  resets.value = [];
+  initialDraft.value = "";
+  focusPanel();
+}
 function close() {
-  if (panelDirty.value && !confirm("Discard the changes in the Event panel?"))
+  if (panelDirty.value && !confirm("Discard the unapplied changes in the Event panel?"))
     return;
   draft.value = null;
   selected.value = null;

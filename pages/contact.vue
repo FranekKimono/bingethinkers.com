@@ -95,11 +95,17 @@
       <p
         v-if="status === 'success'"
         class="form-feedback form-feedback--success"
+        role="status"
+        aria-live="polite"
       >
         {{ settings.successText }}
       </p>
-      <p v-if="status === 'error'" class="form-feedback form-feedback--error">
-        {{ settings.errorText }}
+      <p
+        v-if="status === 'error'"
+        class="form-feedback form-feedback--error"
+        role="alert"
+      >
+        {{ errorMessage || settings.errorText }}
       </p>
     </form>
   </div>
@@ -117,16 +123,24 @@ const form = reactive({
   confirm: "",
 });
 const status = ref<"idle" | "sending" | "success" | "error">("idle");
+const errorMessage = ref("");
 
 async function submitForm() {
   status.value = "sending";
+  errorMessage.value = "";
   try {
     const res = await fetch("/api/contact", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(form),
     });
-    if (!res.ok) throw new Error();
+    if (!res.ok) {
+      const payload = await res.json().catch(() => null);
+      if (res.status >= 400 && res.status < 500 && typeof payload?.message === "string") {
+        errorMessage.value = payload.message;
+      }
+      throw new Error();
+    }
     status.value = "success";
     form.name = form.email = form.phone = form.message = "";
   } catch {

@@ -108,3 +108,21 @@ test("an uncertain ref response is verified so a completed save can be reported 
   ).publish(snapshot, edited, []);
   assert.equal(saved.head, "new");
 });
+test("fetch is never invoked with EditorRepository as this (avoids browser Illegal invocation)", async () => {
+  async function strictFetch(this: unknown, url: any) {
+    if (this instanceof EditorRepository) {
+      throw new TypeError("Failed to execute 'fetch' on 'Window': Illegal invocation");
+    }
+    if (String(url).includes("git/ref/"))
+      return response({ object: { sha: "old" } });
+    if (String(url).endsWith("git/trees")) return response({ sha: "new-tree" });
+    if (String(url).endsWith("git/commits")) return response({ sha: "new" });
+    return response({ object: { sha: "new" } });
+  }
+  const saved = await new EditorRepository(
+    config,
+    "test-token",
+    strictFetch as typeof fetch,
+  ).publish(snapshot, edited, []);
+  assert.equal(saved.head, "new");
+});
