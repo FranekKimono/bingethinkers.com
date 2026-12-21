@@ -60,6 +60,22 @@
       "exceptions": {}
     },
     {
+      "id": "weekly-rec-room-winter-2027",
+      "seriesId": "weekly-rec-room-winter-2027",
+      "title": "Trivia Night",
+      "time": "19:00",
+      "locationId": "location-3",
+      "startDate": "2027-01-19",
+      "endDate": "2027-03-30",
+      "recurrence": {
+        "type": "weekly",
+        "weekdays": [2],
+        "interval": 1,
+        "anchor": "2027-01-19"
+      },
+      "exceptions": {}
+    },
+    {
       "id": "weekly-underdogs",
       "seriesId": "weekly-underdogs",
       "title": "Trivia Night",
@@ -315,6 +331,90 @@
       "recurrence": {
         "type": "once",
         "date": "2026-10-04"
+      },
+      "exceptions": {}
+    },
+    {
+      "id": "underdogs-mcu-2026-12-28",
+      "seriesId": "underdogs-mcu-2026-12-28",
+      "title": "Marvel Cinematic Universe Trivia",
+      "time": "19:00",
+      "locationId": "location-4",
+      "recurrence": {
+        "type": "once",
+        "date": "2026-12-28"
+      },
+      "exceptions": {}
+    },
+    {
+      "id": "smittys-grant-2027-01-02",
+      "seriesId": "smittys-grant-2027-01-02",
+      "title": "Trivia Night",
+      "time": "19:00",
+      "locationId": "location-7",
+      "recurrence": {
+        "type": "once",
+        "date": "2027-01-02"
+      },
+      "exceptions": {}
+    },
+    {
+      "id": "smittys-south-2027-01-09",
+      "seriesId": "smittys-south-2027-01-09",
+      "title": "Trivia Night",
+      "time": "19:00",
+      "locationId": "location-8",
+      "recurrence": {
+        "type": "once",
+        "date": "2027-01-09"
+      },
+      "exceptions": {}
+    },
+    {
+      "id": "smittys-grant-2027-01-16",
+      "seriesId": "smittys-grant-2027-01-16",
+      "title": "Trivia Night",
+      "time": "19:00",
+      "locationId": "location-7",
+      "recurrence": {
+        "type": "once",
+        "date": "2027-01-16"
+      },
+      "exceptions": {}
+    },
+    {
+      "id": "grizzly-goose-2027-01-21",
+      "seriesId": "grizzly-goose-2027-01-21",
+      "title": "Trivia Night",
+      "time": "19:30",
+      "locationId": "location-10",
+      "recurrence": {
+        "type": "once",
+        "date": "2027-01-21"
+      },
+      "exceptions": {}
+    },
+    {
+      "id": "smittys-south-2027-01-23",
+      "seriesId": "smittys-south-2027-01-23",
+      "title": "Trivia Night",
+      "time": "19:00",
+      "locationId": "location-8",
+      "recurrence": {
+        "type": "once",
+        "date": "2027-01-23"
+      },
+      "exceptions": {}
+    },
+    {
+      "id": "smittys-grant-2027-01-30",
+      "seriesId": "smittys-grant-2027-01-30",
+      "title": "Trivia Night",
+      "time": "19:00",
+      "locationId": "location-7",
+      "recurrence": {
+        "type": "once",
+        "date": "2027-01-30"
       },
       "exceptions": {}
     }
