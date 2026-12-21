@@ -9,7 +9,9 @@
       "locationId": "location-1",
       "recurrence": {
         "type": "weekly",
-        "weekdays": [1],
+        "weekdays": [
+          1
+        ],
         "interval": 1,
         "anchor": "2026-01-01"
       },
@@ -24,7 +26,10 @@
       "recurrence": {
         "type": "monthlyWeekday",
         "weekday": 2,
-        "nths": [2, 4]
+        "nths": [
+          2,
+          4
+        ]
       },
       "exceptions": {}
     },
@@ -37,7 +42,9 @@
       "endDate": "2026-09-01",
       "recurrence": {
         "type": "weekly",
-        "weekdays": [2],
+        "weekdays": [
+          2
+        ],
         "interval": 1,
         "anchor": "2026-01-01"
       },
@@ -53,7 +60,9 @@
       "endDate": "2026-11-17",
       "recurrence": {
         "type": "weekly",
-        "weekdays": [2],
+        "weekdays": [
+          2
+        ],
         "interval": 1,
         "anchor": "2026-09-15"
       },
@@ -69,7 +78,9 @@
       "endDate": "2027-03-30",
       "recurrence": {
         "type": "weekly",
-        "weekdays": [2],
+        "weekdays": [
+          2
+        ],
         "interval": 1,
         "anchor": "2027-01-19"
       },
@@ -83,7 +94,9 @@
       "locationId": "location-4",
       "recurrence": {
         "type": "weekly",
-        "weekdays": [3],
+        "weekdays": [
+          3
+        ],
         "interval": 1,
         "anchor": "2026-01-01"
       },
@@ -97,7 +110,9 @@
       "locationId": "location-5",
       "recurrence": {
         "type": "weekly",
-        "weekdays": [3],
+        "weekdays": [
+          3
+        ],
         "interval": 1,
         "anchor": "2026-01-01"
       },
@@ -112,7 +127,9 @@
       "startDate": "2026-09-02",
       "recurrence": {
         "type": "weekly",
-        "weekdays": [3],
+        "weekdays": [
+          3
+        ],
         "interval": 1,
         "anchor": "2026-09-02"
       },
@@ -246,9 +263,10 @@
       "locationId": "location-7",
       "recurrence": {
         "type": "once",
-        "date": "2026-11-07"
+        "date": "2026-12-19"
       },
-      "exceptions": {}
+      "exceptions": {},
+      "cancelled": false
     },
     {
       "id": "smittys-south-2026-11-13",
@@ -258,9 +276,10 @@
       "locationId": "location-8",
       "recurrence": {
         "type": "once",
-        "date": "2026-11-13"
+        "date": "2026-12-11"
       },
-      "exceptions": {}
+      "exceptions": {},
+      "cancelled": false
     },
     {
       "id": "smittys-grant-2026-11-21",
@@ -270,9 +289,10 @@
       "locationId": "location-7",
       "recurrence": {
         "type": "once",
-        "date": "2026-11-21"
+        "date": "2026-12-05"
       },
-      "exceptions": {}
+      "exceptions": {},
+      "cancelled": false
     },
     {
       "id": "smittys-south-2026-11-28",
@@ -296,7 +316,8 @@
         "type": "once",
         "date": "2026-10-08"
       },
-      "exceptions": {}
+      "exceptions": {},
+      "cancelled": false
     },
     {
       "id": "grizzly-goose-2026-10-22",
@@ -415,6 +436,18 @@
       "recurrence": {
         "type": "once",
         "date": "2027-01-30"
+      },
+      "exceptions": {}
+    },
+    {
+      "id": "6f97db90-0051-4be6-9d57-16944237860b",
+      "seriesId": "6f97db90-0051-4be6-9d57-16944237860b",
+      "title": "Trivia Night",
+      "time": "19:30",
+      "locationId": "location-10",
+      "recurrence": {
+        "type": "once",
+        "date": "2026-12-17"
       },
       "exceptions": {}
     }
