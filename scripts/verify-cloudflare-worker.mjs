@@ -9,6 +9,7 @@ const requiredFiles = [
   'dist/_worker.js/chunks/routes/api/auth.get.mjs',
   'dist/_worker.js/chunks/routes/api/callback.get.mjs',
   'dist/_worker.js/chunks/routes/api/contact.post.mjs',
+  'dist/_worker.js/chunks/routes/api/health.get.mjs',
   'dist/_worker.js/chunks/routes/api/instagram.get.mjs',
 ]
 

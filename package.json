@@ -10,7 +10,8 @@
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "typecheck": "nuxt prepare && vue-tsc --noEmit"
+    "typecheck": "nuxt prepare && vue-tsc --noEmit",
+    "monitor": "node scripts/monitor.mjs"
   },
   "devDependencies": {
     "@types/node": "22.20.5",

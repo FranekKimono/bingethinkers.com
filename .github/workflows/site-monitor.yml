@@ -1,0 +1,131 @@
+name: Site Monitor & Auto-Recovery
+
+on:
+  schedule:
+    # Run every 30 minutes around the clock.
+    - cron: '*/30 * * * *'
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+    inputs:
+      dry_run_alert:
+        description: 'Send a test alert email via Resend even if all checks pass'
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: site-monitor
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.node-version'
+
+      - name: Wait for Cloudflare Pages deploy after push
+        if: github.event_name == 'push'
+        run: sleep 120
+
+      - name: Run synthetic health checks
+        id: check
+        continue-on-error: true
+        run: |
+          node scripts/monitor.mjs \
+            --url=https://bingethinkers.com \
+            --retries=1 \
+            --retry-delay=60 \
+            --report-file=/tmp/initial-report.json
+
+      - name: Check whether an active outage is already tracked
+        if: steps.check.outcome == 'failure'
+        id: incident
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node --input-type=module -e '
+            import { appendFileSync } from "node:fs";
+            const res = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/issues?state=open&labels=site-monitor&per_page=1`, {
+              headers: {
+                Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+                Accept: "application/vnd.github+json",
+              },
+            });
+            const issues = res.ok ? await res.json() : [];
+            const active = Array.isArray(issues) && issues.length > 0;
+            appendFileSync(process.env.GITHUB_OUTPUT, `active=${active}\n`);
+          '
+
+      - name: Attempt safe Cloudflare Pages rollback (first failure only)
+        if: steps.check.outcome == 'failure'
+        id: rollback
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PROJECT_NAME: bingethinkers-com
+        run: |
+          if [ "${{ steps.incident.outputs.active }}" = "true" ]; then
+            node scripts/cloudflare-rollback.mjs \
+              --result-file=/tmp/rollback-result.json \
+              --skip-reason="An active outage issue is already open; skipping repeat rollback to avoid ping-ponging."
+          else
+            node scripts/cloudflare-rollback.mjs \
+              --result-file=/tmp/rollback-result.json
+          fi
+          node --input-type=module -e '
+            import { readFileSync, appendFileSync } from "node:fs";
+            const r = JSON.parse(readFileSync("/tmp/rollback-result.json", "utf8"));
+            appendFileSync(process.env.GITHUB_OUTPUT, `rolled_back=${Boolean(r.rolledBack)}\n`);
+          '
+
+      - name: Verify site after rollback
+        if: steps.check.outcome == 'failure' && steps.rollback.outputs.rolled_back == 'true'
+        id: post_check
+        continue-on-error: true
+        run: |
+          sleep 15
+          node scripts/monitor.mjs \
+            --url=https://bingethinkers.com \
+            --retries=1 \
+            --retry-delay=20 \
+            --report-file=/tmp/post-rollback-report.json
+
+      - name: Update GitHub incident issue and send Resend alert
+        if: always() && (steps.check.outcome == 'success' || steps.check.outcome == 'failure')
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+        run: |
+          if [ ! -f /tmp/initial-report.json ]; then
+            echo "No monitor report produced; skipping notification."
+            exit 0
+          fi
+          EXTRA_ARGS=""
+          if [ "${{ inputs.dry_run_alert }}" = "true" ]; then
+            EXTRA_ARGS="--dry-run-alert"
+          fi
+          node scripts/monitor-notify.mjs \
+            --initial-report=/tmp/initial-report.json \
+            --rollback-result=/tmp/rollback-result.json \
+            --post-rollback-report=/tmp/post-rollback-report.json \
+            $EXTRA_ARGS
+
+      - name: Fail job if site is still unhealthy
+        if: steps.check.outcome == 'failure' && steps.post_check.outcome != 'success'
+        run: |
+          echo "Site health checks failed and could not be auto-recovered."
+          exit 1

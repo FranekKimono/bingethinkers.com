@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 
 const routesPath = 'dist/_routes.json'
-const apiPaths = ['/api/auth', '/api/callback', '/api/contact', '/api/instagram']
+const apiPaths = ['/api/auth', '/api/callback', '/api/contact', '/api/health', '/api/instagram']
 
 if (!existsSync(routesPath)) {
   writeFileSync(

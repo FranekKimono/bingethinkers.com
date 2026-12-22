@@ -2,7 +2,7 @@
 
 Site for bingethinkers.com, built with [Nuxt 4](https://nuxt.com), a visual admin editor, and GitHub-backed content publishing.
 
-Project documentation: [domain glossary](CONTEXT.md), [project background](docs/project-background.md), and [admin editor redesign](docs/admin-editor-design.md).
+Project documentation: [domain glossary](CONTEXT.md), [project background](docs/project-background.md), [admin editor redesign](docs/admin-editor-design.md), and [site monitoring & auto-recovery](docs/monitoring-setup.md).
 
 ## Quick start
 
